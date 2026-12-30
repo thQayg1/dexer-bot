@@ -1,39 +1,18 @@
 /* Panel: logowanie przez Discord. Token zostaje w tej karcie przeglądarki i trafia tylko do discord.com oraz do API DeXera (data-api), które go sprawdza. */
 {
   const { client, invite, api } = document.body.dataset;
-  const pl = (localStorage.lang ?? navigator.language).startsWith('pl');
-  const T = pl ? {
-    h: 'Twoje serwery', intro: api ? 'Zaloguj się przez Discord, żeby sprawdzić ochronę swoich serwerów albo dodać na nie DeXera.' : 'Zaloguj się przez Discord, żeby zobaczyć serwery, którymi zarządzasz, i dodać na nie DeXera.', safe: 'Widzimy tylko Twoją nazwę i listę serwerów. Nie widzimy hasła ani wiadomości. Panel niczego nie zmienia na serwerze.', login: 'Zaloguj przez Discord', out: 'Wyloguj', add: 'Dodaj', addL: 'Dodaj DeXera', open: 'Otwórz', hi: 'Zalogowano jako', none: 'Nie zarządzasz żadnym serwerem na tym koncie.', wait: 'Wczytuję…', retry: 'Spróbuj ponownie', back: 'Wszystkie serwery',
-    expired: 'Logowanie wygasło. Zaloguj się jeszcze raz.', denied: 'Logowanie zostało anulowane.', bad: 'Nie udało się potwierdzić logowania. Spróbuj jeszcze raz.', fail: 'Nie udało się wczytać danych. Spróbuj za chwilę.', busy: 'Za dużo zapytań naraz. Odczekaj minutę i spróbuj ponownie.', missing: 'Nie ma tu DeXera albo nie zarządzasz już tym serwerem.', offline: 'DeXer teraz nie odpowiada, więc nie widać, na których serwerach już jest. Możesz go dodać mimo to.',
-    has: 'Z DeXerem', without: 'Bez DeXera', score: 'ochrona', fix: (n) => `do poprawy: ${n}`, plans: { basic: 'Basic', premium: 'Premium', pro: 'Pro' }, plan: (x) => `Plan ${x}`, until: 'do', scoreL: 'Wynik ochrony', of: 'na 100',
-    verdict: ['Ochrona jest słaba. Zacznij od listy „Co poprawić”.', 'Podstawy działają, ale są luki do zamknięcia.', 'Serwer jest dobrze chroniony.'], raid: 'Trwa raid. Sprawdź serwer na Discordzie.',
-    todo: 'Co poprawić', state: 'Stan ochrony', day: 'Ostatnie 24 godziny', recent: 'Ostatnie sprawy', noCases: (d) => `Brak spraw z ostatnich ${d} dni.`, more: 'Szczegóły i cofanie kar są na Discordzie w /cases, a ustawienia w /config.',
-    mode: ['Tryb', 'Działa sam', 'Tylko zgłasza'], mods: { antiRaid: 'Anti-Raid', antiNuke: 'Anti-Nuke', logs: 'Logi' }, st: { ok: 'Działa', partial: 'Częściowo', off: 'Wyłączone', locked: 'Od planu Premium' }, why: { dryRun: 'Tylko zgłasza', noPerm: 'Brak uprawnień', sharedLogs: 'Jeden wspólny kanał', fewLogs: 'Mało kanałów' },
-    automod: 'Filtry AutoMod', ver: ['Weryfikacja', { off: 'Wyłączona', button: 'Przycisk', captcha: 'Captcha' }], snap: ['Kopia serwera', { none: 'Brak', fresh: 'Aktualna', stale: 'Nieaktualna', manual: 'Ręczna' }], lock: 'Aktywne blokady',
-    stats: { joins: 'Nowe osoby', blocked: 'Zablokowane wiadomości', actions: 'Akcje DeXera', simulated: 'Zgłoszone bez akcji', falsePositives: 'Cofnięte' },
-    tips: { role: 'Przesuń rolę DeXera na samą górę listy ról.', perms: 'Dodaj DeXerowi brakujące uprawnienia: /setup.', logs: 'Ustaw kanały logów: /config.', snapshot: 'Zrób świeżą kopię serwera: /snapshot.', mode: 'Włącz automatyczne akcje: /trust.', protection: 'Włącz Anti-Raid i Anti-Nuke: /protection.', premium: 'Premium dodaje Anti-Raid, Anti-Nuke i przywracanie serwera: /premium.', pro: 'Pro dodaje ocenę zagrożenia i oddaje członkom ich role: /premium.' },
-    types: { ban: 'Ban', kick: 'Wyrzucenie', mute: 'Wyciszenie', warn: 'Ostrzeżenie', lockdown: 'Blokada serwera', nuke: 'Atak na serwer', raid: 'Raid', honeypot: 'Kanał-pułapka' }, dry: 'tylko zgłoszone', reverted: 'cofnięte', by: ['ręcznie', 'automatycznie'],
-    ref: ['Darmowe Premium za polecenie', (d) => `Daj ten kod właścicielowi innego serwera. Gdy kupi plan, dostaniesz ${d} dni Premium.`, 'Kopiuj kod', 'Skopiowano', (r) => `Poleceni: ${r.invited}. Kupili: ${r.bought}. Nagrody do odebrania: ${r.ready}${r.ready ? ' (odbierz komendą /referral)' : ''}.`],
-  } : {
-    h: 'Your servers', intro: api ? 'Log in with Discord to check how well your servers are protected, or to add DeXer to them.' : 'Log in with Discord to see the servers you manage and add DeXer to them.', safe: 'We only see your name and server list. We never see your password or messages. The panel changes nothing on your server.', login: 'Log in with Discord', out: 'Log out', add: 'Add', addL: 'Add DeXer', open: 'Open', hi: 'Logged in as', none: 'You do not manage any servers with this account.', wait: 'Loading…', retry: 'Try again', back: 'All servers',
-    expired: 'Your login has expired. Please log in again.', denied: 'The login was cancelled.', bad: 'We could not confirm the login. Please try again.', fail: 'We could not load the data. Try again in a moment.', busy: 'Too many requests at once. Wait a minute and try again.', missing: 'DeXer is not here, or you no longer manage this server.', offline: 'DeXer is not responding right now, so we cannot show which servers already have it. You can still add it.',
-    has: 'With DeXer', without: 'Without DeXer', score: 'protection', fix: (n) => `to fix: ${n}`, plans: { basic: 'Basic', premium: 'Premium', pro: 'Pro' }, plan: (x) => `Plan: ${x}`, until: 'until', scoreL: 'Protection score', of: 'out of 100',
-    verdict: ['Protection is weak. Start with the "What to improve" list.', 'The basics work, but there are gaps to close.', 'This server is well protected.'], raid: 'A raid is happening now. Check the server on Discord.',
-    todo: 'What to improve', state: 'Protection status', day: 'Last 24 hours', recent: 'Latest cases', noCases: (d) => `No cases in the last ${d} days.`, more: 'See details and undo punishments on Discord with /cases. Settings are under /config.',
-    mode: ['Mode', 'Acts on its own', 'Reports only'], mods: { antiRaid: 'Anti-Raid', antiNuke: 'Anti-Nuke', logs: 'Logs' }, st: { ok: 'Working', partial: 'Partly', off: 'Off', locked: 'From Premium' }, why: { dryRun: 'Reports only', noPerm: 'Missing permissions', sharedLogs: 'One shared channel', fewLogs: 'Few channels' },
-    automod: 'AutoMod filters', ver: ['Verification', { off: 'Off', button: 'Button', captcha: 'Captcha' }], snap: ['Server copy', { none: 'None', fresh: 'Up to date', stale: 'Out of date', manual: 'Manual' }], lock: 'Active lockdowns',
-    stats: { joins: 'New members', blocked: 'Blocked messages', actions: 'DeXer actions', simulated: 'Reported, no action', falsePositives: 'Undone' },
-    tips: { role: 'Move the DeXer role to the very top of the role list.', perms: 'Give DeXer the missing permissions: /setup.', logs: 'Set up log channels: /config.', snapshot: 'Make a fresh copy of the server: /snapshot.', mode: 'Turn on automatic actions: /trust.', protection: 'Turn on Anti-Raid and Anti-Nuke: /protection.', premium: 'Premium adds Anti-Raid, Anti-Nuke and server restore: /premium.', pro: 'Pro adds the threat score and gives members their roles back: /premium.' },
-    types: { ban: 'Ban', kick: 'Kick', mute: 'Timeout', warn: 'Warning', lockdown: 'Lockdown', nuke: 'Server attack', raid: 'Raid', honeypot: 'Trap channel' }, dry: 'reported only', reverted: 'undone', by: ['manual', 'automatic'],
-    ref: ['Free Premium for a referral', (d) => `Give this code to the owner of another server. When they buy a plan, you get ${d} days of Premium.`, 'Copy code', 'Copied', (r) => `Referred: ${r.invited}. Bought: ${r.bought}. Rewards to claim: ${r.ready}${r.ready ? ' (claim with /referral)' : ''}.`],
-  };
+  const asked = new URLSearchParams(location.search).get('l');
+  if (Object.hasOwn(PANEL_TEXT, asked ?? '')) localStorage.lang = asked;
+  const lang = [localStorage.lang, ...navigator.languages.map((x) => x.slice(0, 2))].find((x) => Object.hasOwn(PANEL_TEXT, x ?? '')) ?? 'en';
+  const T = PANEL_TEXT[lang];
   const app = document.getElementById('app');
   // Nazwy serwerów to cudzy tekst: wszystko idzie przez textContent, nigdy jako HTML.
   const el = (tag, cls, text, ...kids) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text) n.textContent = text; n.append(...kids); return n; };
   const btn = (text, cls, f) => { const b = el('button', cls, text); b.type = 'button'; b.onclick = f; return b; };
-  const when = (d, opts = { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) => new Date(d).toLocaleString(pl ? 'pl' : 'en', opts);
-  document.documentElement.lang = pl ? 'pl' : 'en';
-  if (pl) ['DeXer nie jest powiązany z Discord Inc.', 'Discord', 'Polityka prywatności', 'Regulamin'].forEach((x, n) => { document.querySelector('footer').children[n].textContent = x; });
+  const when = (d, opts = { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) => new Date(d).toLocaleString(lang, opts);
+  document.documentElement.lang = lang;
+  T.foot.forEach((x, n) => { document.querySelector('body > footer').children[n].textContent = x; });
+  for (const a of document.querySelectorAll('.langs a')) if (a.lang === lang) a.setAttribute('aria-current', 'true');
 
   const login = () => {
     const state = crypto.randomUUID();
@@ -48,9 +27,11 @@
     welcome();
     await fetch('https://discord.com/api/v10/oauth2/token/revoke', { method: 'POST', body: new URLSearchParams({ client_id: client, token }) }).catch(() => {});
   };
-  const get = async (url) => {
-    const r = await fetch(url, { headers: { Authorization: `Bearer ${sessionStorage.token}` }, signal: AbortSignal.timeout(12000) }).catch(() => { throw new Error('offline'); });
+  const get = async (url, body) => {
+    const headers = { Authorization: `Bearer ${sessionStorage.token}`, ...(body && { 'Content-Type': 'application/json' }) };
+    const r = await fetch(url, { headers, ...(body && { method: 'POST', body: JSON.stringify(body) }), signal: AbortSignal.timeout(12000) }).catch(() => { throw new Error('offline'); });
     if (r.status === 401) { sessionStorage.clear(); throw new Error('expired'); }
+    if (body && !r.ok && r.status < 500) throw new Error((await r.json().catch(() => ({}))).error ?? 'fail');
     if (!r.ok) throw new Error({ 404: 'missing', 429: 'busy' }[r.status] ?? 'offline');
     return r.json();
   };
@@ -116,22 +97,88 @@
   const rows = (list) => el('dl', '', '', ...list.map(([k, v, c]) => el('div', '', '', el('dt', '', k), el('dd', c ?? '', String(v)))));
   const block = (title, ...kids) => el('section', '', '', el('h2', '', title), ...kids);
   const tone = { ok: 'ok', partial: 'warn', off: 'bad', locked: '' };
+  /** Krótka informacja na dole ekranu, czytana też przez czytniki. */
+  const toast = el('p', 'toast'); toast.setAttribute('role', 'status'); document.body.append(toast);
+  let hide = 0;
+  const say = (text, bad) => { toast.textContent = text; toast.className = `toast on${bad ? ' bad' : ''}`; clearTimeout(hide); hide = setTimeout(() => { toast.className = 'toast'; }, 5000); };
+  /** Wysyła zmianę; false = nie zapisano. */
+  const send = async (url, body) => {
+    try { return await get(url, body); } catch (e) {
+      if (e.message === 'expired') { welcome(T.expired); return null; }
+      say(T.err[e.message] ?? T.notSaved, true); return null;
+    }
+  };
+  const settings = (id, d) => {
+    const box = el('section', 'set');
+    const save = async (key, value) => {
+      const next = await send(`${api}/servers/${id}/settings`, { key, value });
+      if (next) { d.settings = next; say(T.saved); }
+      draw();
+      box.querySelector(`[data-k="${key}"]`)?.focus();
+    };
+    const toggle = (key, [name, hint], on, { locked, off } = {}) => {
+      const b = btn('', 'sw', async () => {
+        if (key === 'auto' && !on && !confirm(T.sureAuto)) return;
+        if (on && !key.startsWith('filters') && !confirm(T.sureOff(name))) return;
+        b.disabled = true;
+        await save(key, !on);
+      });
+      b.dataset.k = key; b.setAttribute('role', 'switch'); b.setAttribute('aria-checked', String(on)); b.setAttribute('aria-label', name); b.disabled = locked || off;
+      const label = el('span', 'name', name); const small = [hint, locked ? T.locked : ''].filter(Boolean).join(' · ');
+      if (small) label.append(el('small', '', small));
+      return el('li', locked || off ? 'dis' : '', '', label, b);
+    };
+    const draw = () => {
+      const s = d.settings, off = !d.admin;
+      const pick = el('select'); pick.id = 'ver'; pick.dataset.k = 'verification';
+      for (const v of ['off', 'button', 'captcha']) { const o = el('option', '', T.ver[1][v] + (v === 'captcha' && !s.verification.captcha ? ` (${T.locked})` : '')); o.value = v; o.selected = v === s.verification.value; o.disabled = v === 'captcha' && !s.verification.captcha; pick.append(o); }
+      pick.onchange = () => { if (pick.value === 'off' && !confirm(T.sureOff(T.ver[0]))) return draw(); pick.disabled = true; save('verification', pick.value); };
+      const verL = el('label', 'name', T.ver[0]); verL.htmlFor = 'ver';
+      const opened = box.querySelector('details')?.open;
+      const filters = el('details', '', '', el('summary', '', `${T.filters}: ${s.filters.filter((f) => f.on).length} / ${s.filters.length}`), el('ul', 'sws', '', ...s.filters.map((f) => toggle(`filters.${f.key}`, [T.flt[f.key] ?? f.key], f.on))));
+      filters.open = !!opened;
+      box.replaceChildren(el('h2', '', T.set), el('p', 'dim', `${off ? `${T.needAdmin} ` : ''}${T.logged}`), el('div', 'cols', '',
+        el('ul', 'sws', '', toggle('auto', T.autoL, s.auto.on, { locked: s.auto.locked, off: off && !s.auto.on }), ...s.protection.map((p) => toggle(`protection.${p.key}`, T.prot[p.key] ?? [p.key], p.on, { locked: p.locked, off }))),
+        el('div', '', '', el('ul', 'sws', '', el('li', '', '', verL, pick), toggle('automod', T.amL, s.automod)), filters)));
+    };
+    draw();
+    return box;
+  };
+  const caseRow = (id, c) => {
+    const li = el('li'), name = el('span', 'name', `${T.types[c.type] ?? c.type}${c.who ? `: ${c.who}` : ''}`);
+    const state = (undone) => [`#${String(c.n).padStart(4, '0')}`, when(c.at), undone ? T.reverted : c.dryRun ? T.dry : T.by[+c.automated]].join(', ');
+    const small = el('small', '', state(c.reverted)); name.append(small);
+    if (c.reason) name.append(el('small', '', c.reason));
+    li.append(name);
+    if (c.undo) {
+      const b = btn(T.undo, 'btn alt', async () => {
+        if (!confirm(T.sure(c.who))) return;
+        b.disabled = true;
+        const r = await send(`${api}/servers/${id}/cases/${c.n}/undo`, {});
+        if (!r) { b.disabled = false; return; }
+        b.remove(); small.textContent = state(true); say(r.undone ? T.undone : T.undoneMark);
+      });
+      b.setAttribute('aria-label', `${T.undo}: #${c.n}`);
+      li.append(b);
+    }
+    return li;
+  };
   const server = (id) => view(async () => {
     const d = await get(`${api}/servers/${id}`);
     const plan = T.plans[d.plan] + (d.expiresAt ? ` ${T.until} ${when(d.expiresAt, { day: 'numeric', month: 'long', year: 'numeric' })}` : '');
     return [home(), ...(d.raid ? [el('p', 'msg', T.raid)] : []),
       el('div', 'sum', '', ring(d.score), el('div', '', '', el('h1', '', d.name), el('p', '', T.verdict[d.score >= 80 ? 2 : d.score >= 45 ? 1 : 0]), el('p', '', T.plan(plan)))),
       el('div', 'cols', '',
-        block(T.todo, el('ul', 'tips', '', ...d.tips.map((k) => el('li', '', T.tips[k] ?? k)))),
+        el('div', '', '', block(T.todo, el('ul', 'tips', '', ...d.tips.map((k) => el('li', '', T.tips[k] ?? k)))), block(T.day, rows(Object.entries(T.stats).map(([k, v]) => [v, d.stats[k] ?? 0])))),
         block(T.state, rows([
           [T.mode[0], d.mode === 'auto' ? T.mode[1] : T.mode[2], d.mode === 'auto' ? 'ok' : 'warn'],
           ...d.modules.map((m) => [T.mods[m.key] ?? m.key, T.why[m.reason] ?? T.st[m.state], tone[m.state]]),
-          [T.automod, `${d.automod.on} / ${d.automod.all}`], [T.ver[0], T.ver[1][d.verification], d.verification === 'off' ? '' : 'ok'],
+          [T.automod, `${d.automod.on} / ${d.automod.all}`],
           [T.snap[0], T.snap[1][d.snapshot.state] + (d.snapshot.at ? `, ${when(d.snapshot.at)}` : ''), { none: 'bad', fresh: 'ok', stale: 'warn' }[d.snapshot.state]],
           ...(d.locks ? [[T.lock, d.locks, 'warn']] : []),
-        ])),
-        block(T.day, rows(Object.entries(T.stats).map(([k, v]) => [v, d.stats[k] ?? 0]))),
-        block(T.recent, d.cases.length ? rows(d.cases.map((c) => [`#${String(c.n).padStart(4, '0')} ${T.types[c.type] ?? c.type}`, [when(c.at), c.reverted ? T.reverted : c.dryRun ? T.dry : T.by[+c.automated]].join(', ')])) : el('p', 'dim', T.noCases(d.historyDays)))),
+        ]))),
+      settings(id, d),
+      block(T.recent, d.cases.length ? el('ul', 'servers', '', ...d.cases.map((c) => caseRow(id, c))) : el('p', 'dim', T.noCases(d.historyDays))),
       el('p', 'note', T.more)];
   });
 
