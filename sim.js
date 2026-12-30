@@ -21,3 +21,13 @@
   run.onclick = play;
   if (!calm) play();
 }
+/* Prawdziwe liczby z DeXera. Sekcja pojawia się dopiero, gdy jest ich dość; przy braku połączenia zostaje ukryta. */
+{
+  const box = document.getElementById('nums');
+  if (box) fetch(`${box.dataset.api}/stats`).then((r) => r.json()).then(({ stats }) => {
+    if (!stats) return;
+    const n = (x, digits = 0) => x.toLocaleString(box.lang, { maximumFractionDigits: digits });
+    for (const dd of box.querySelectorAll('dd')) dd.textContent = dd.dataset.unit ? `${n(stats.medianMs / 1000, 1)} ${dd.dataset.unit}` : n(stats[dd.dataset.k]);
+    box.hidden = false;
+  }).catch(() => {});
+}
