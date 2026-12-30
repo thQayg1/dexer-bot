@@ -134,6 +134,16 @@
       for (const v of ['off', 'button', 'captcha']) { const o = el('option', '', T.ver[1][v] + (v === 'captcha' && !s.verification.captcha ? ` (${T.locked})` : '')); o.value = v; o.selected = v === s.verification.value; o.disabled = v === 'captcha' && !s.verification.captcha; pick.append(o); }
       pick.onchange = () => { if (pick.value === 'off' && !confirm(T.sureOff(T.ver[0]))) return draw(); pick.disabled = true; save('verification', pick.value); };
       const verL = el('label', 'name', T.ver[0]); verL.htmlFor = 'ver';
+      // limit osób z białej listy; brak pola = bot starszy niż strona
+      const extra = [];
+      if (s.trustedLimit !== undefined) {
+        const lim = el('select'); lim.id = 'lim'; lim.dataset.k = 'trustedLimit'; lim.disabled = off;
+        for (const n of [...new Set([2, 4, 8, s.trustedLimit || 4])].sort((a, b) => a - b)) lim.append(new Option(T.trustL[2](n), n));
+        lim.append(new Option(T.trustL[3], 0)); lim.value = s.trustedLimit;
+        lim.onchange = () => { if (lim.value === '0' && !confirm(T.sureOff(T.trustL[0]))) return draw(); lim.disabled = true; save('trustedLimit', Number(lim.value)); };
+        const l = el('label', 'name', T.trustL[0]); l.htmlFor = 'lim'; l.append(el('small', '', T.trustL[1]));
+        extra.push(el('li', off ? 'dis' : '', '', l, lim));
+      }
       const opened = box.querySelector('details:not(.words)')?.open;
       const filters = el('details', '', '', el('summary', '', `${T.filters}: ${s.filters.filter((f) => f.on).length} / ${s.filters.length}`), el('ul', 'sws', '', ...s.filters.map((f) => toggle(`filters.${f.key}`, [T.flt[f.key] ?? f.key], f.on))));
       filters.open = !!opened;
@@ -143,8 +153,8 @@
       const words = el('details', 'words', '', el('summary', '', `${T.words}: ${s.words.length}`), s.words.length ? el('ul', 'tags', '', ...s.words.map((w) => { const x = btn('×', '', () => save('words.remove', w)); x.setAttribute('aria-label', `${T.wordDel}: ${w}`); return el('li', '', w, x); })) : el('p', 'dim', T.wordNone), form);
       words.open = !!box.querySelector('.words')?.open;
       box.replaceChildren(el('h2', '', T.set), el('p', 'dim', `${off ? `${T.needAdmin} ` : ''}${T.logged}`), el('div', 'cols', '',
-        el('ul', 'sws', '', toggle('auto', T.autoL, s.auto.on, { locked: s.auto.locked, off: off && !s.auto.on }), ...s.protection.map((p) => toggle(`protection.${p.key}`, T.prot[p.key] ?? [p.key], p.on, { locked: p.locked, off }))),
-        el('div', '', '', el('ul', 'sws', '', el('li', '', '', verL, pick), toggle('automod', T.amL, s.automod)), filters, words, el('ul', 'sws', '', toggle('bots', T.bots, s.bots), toggle('honeypot', T.trap, s.honeypot, { off })))));
+        el('ul', 'sws', '', toggle('auto', T.autoL, s.auto.on, { locked: s.auto.locked, off: off && !s.auto.on }), ...s.protection.map((p) => toggle(`protection.${p.key}`, T.prot[p.key] ?? [p.key], p.on, { locked: p.locked, off })), ...extra),
+        el('div', '', '', el('ul', 'sws', '', el('li', '', '', verL, pick), toggle('automod', T.amL, s.automod), ...(s.escalate !== undefined ? [toggle('escalate', T.escL, s.escalate)] : [])), filters, words, el('ul', 'sws', '', toggle('bots', T.bots, s.bots), toggle('honeypot', T.trap, s.honeypot, { off })))));
     };
     draw();
     return box;
@@ -208,8 +218,19 @@
       if (r) say(T.copyDone(r));
       copy.disabled = false; copy.textContent = T.copyNow;
     };
+    // Alarm: tylko właściciel i osoby z białej listy, jak na Discordzie
+    const alarm = btn('', 'btn'), alarmHint = el('p', 'dim');
+    const drawAlarm = () => { alarm.textContent = d.panic.on ? T.panicOff : T.panicOn; alarm.className = d.panic.on ? 'btn' : 'btn danger'; alarm.disabled = !d.panic.allowed; alarmHint.textContent = d.panic.allowed ? T.panicHint[+d.panic.on] : T.err.trusted; };
+    alarm.onclick = async () => {
+      if (!confirm(d.panic.on ? T.panicEnd : T.panicSure)) return;
+      alarm.disabled = true; alarm.textContent = T.working;
+      const r = await send(`${api}/servers/${id}/panic`, { on: !d.panic.on });
+      if (r) { d.panic.on = r.panic; say(r.slow ? T.panicSlow : r.failed || r.above ? T.panicLeft(r.failed + r.above) : T.panicDone[+r.panic], !r.slow && r.failed + r.above > 0); }
+      drawAlarm();
+    };
     draw();
-    return el('section', 'quick', '', el('h2', '', T.quick), el('div', 'cols', '', el('div', '', '', lock, hint), el('div', '', '', copy, el('p', 'dim', T.copyHint))));
+    if (d.panic) drawAlarm();
+    return el('section', 'quick', '', el('h2', '', T.quick), el('div', 'cols', '', el('div', '', '', lock, hint), el('div', '', '', copy, el('p', 'dim', T.copyHint)), ...(d.panic ? [el('div', '', '', alarm, alarmHint)] : [])));
   };
   /** Słupki z 7 dni; liczba nad każdym słupkiem, więc wykres czyta się bez najeżdżania. */
   const bars = (title, days) => {
