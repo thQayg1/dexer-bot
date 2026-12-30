@@ -149,6 +149,49 @@
     draw();
     return box;
   };
+  /** Biała lista i kanały logów: dane pobierane dopiero po pierwszym rozwinięciu. */
+  const access = (id, d) => {
+    const wl = el('details', '', '', el('summary', '', T.wl)), logs = el('details', '', '', el('summary', '', T.logs)), wlBox = el('div', 'fold'), logBox = el('div', 'fold');
+    wl.append(wlBox); logs.append(logBox);
+    let a, found = null, asked = '';
+    const load = async () => { try { a = await get(`${api}/servers/${id}/access`); draw(); } catch (e) { if (e.message === 'expired') welcome(T.expired); else wlBox.replaceChildren(el('p', '', T.fail)), logBox.replaceChildren(el('p', '', T.fail)); } };
+    const save = async (key, value) => { const ok = await send(`${api}/servers/${id}/settings`, { key, value }); if (ok) say(T.saved); await load(); return !!ok; };
+    const trust = async (who, name) => { if (!confirm(T.wlSure(name))) return draw(); if (await save('whitelist.add', who)) { found = null; asked = ''; draw(); } };
+    const draw = () => {
+      const kids = [el('p', 'dim', T.wlHint)];
+      kids.push(a.whitelist.length ? el('ul', 'tags', '', ...a.whitelist.map((w) => {
+        const li = el('li', '', w.kind === 'role' ? `${w.name} (${T.role})` : w.name);
+        if (d.admin) { const x = btn('×', '', () => { x.disabled = true; save('whitelist.remove', w.id); }); x.setAttribute('aria-label', `${T.wordDel}: ${w.name}`); li.append(x); }
+        return li;
+      })) : el('p', '', T.wlNone));
+      if (d.admin) {
+        const input = el('input'); input.id = 'who'; input.maxLength = 100; input.value = asked; input.placeholder = T.wlFind; input.setAttribute('aria-label', T.wlFind);
+        const form = el('form', 'copy', '', input, el('button', 'btn alt', T.find));
+        form.onsubmit = async (e) => {
+          e.preventDefault(); asked = input.value.trim(); if (!asked) return;
+          try { found = await get(`${api}/servers/${id}/members?q=${encodeURIComponent(asked)}`); draw(); } catch (err) { if (err.message === 'expired') welcome(T.expired); else say(T.err[err.message] ?? T.fail, true); }
+        };
+        kids.push(form);
+        const have = new Set(a.whitelist.map((w) => w.id));
+        if (found) kids.push(found.length ? el('ul', 'sws', '', ...found.map((m) => { const b = btn(T.wordAdd, 'btn alt', () => trust(m.id, m.name)); b.disabled = have.has(m.id); b.setAttribute('aria-label', `${T.wordAdd}: ${m.name}`); return el('li', '', '', el('span', 'name', m.name, el('small', '', m.tag)), b); })) : el('p', 'dim', T.wlNobody));
+        const pick = el('select'); pick.id = 'role'; pick.setAttribute('aria-label', T.wlRole);
+        pick.append(new Option(T.wlRole, ''), ...a.roles.filter((x) => !have.has(x.id)).map((x) => new Option(x.name, x.id)));
+        pick.onchange = () => { if (pick.value) trust(pick.value, pick.selectedOptions[0].textContent); };
+        kids.push(pick);
+      }
+      wlBox.replaceChildren(...kids);
+      logBox.replaceChildren(el('p', 'dim', T.logsHint(a.logs.limit)), el('ul', 'sws', '', ...a.logs.set.map((x) => {
+        const p = el('select'); p.id = `log-${x.key}`; p.dataset.k = `logs.${x.key}`;
+        p.append(new Option(T.logsOff, ''), ...(x.hidden ? [new Option(T.logsHidden, '-')] : []), ...a.logs.channels.map((c) => new Option(`# ${c.name}`, c.id)));
+        p.value = x.hidden ? '-' : (x.id ?? '');
+        p.onchange = async () => { if (p.value === '-') return; p.disabled = true; await save(`logs.${x.key}`, p.value); document.getElementById(p.id)?.focus(); };
+        const l = el('label', 'name', T.cat[x.key] ?? x.key); l.htmlFor = p.id;
+        return el('li', '', '', l, p);
+      })));
+    };
+    for (const x of [wl, logs]) x.addEventListener('toggle', () => { if (x.open && !a) { wlBox.replaceChildren(el('p', 'dim', T.wait)); logBox.replaceChildren(el('p', 'dim', T.wait)); load(); } });
+    return el('section', 'access', '', el('div', 'cols', '', wl, logs));
+  };
   const quick = (id, d) => {
     const hint = el('p', 'dim'), lock = btn('', 'btn'), copy = btn(T.copyNow, 'btn alt');
     const draw = () => { lock.textContent = d.locked ? T.lockOff : T.lockOn; lock.className = d.locked ? 'btn' : 'btn danger'; lock.disabled = !d.admin; hint.textContent = T.lockHint[+d.locked]; };
@@ -212,6 +255,7 @@
       quick(id, d),
       el('section', 'week', '', el('h2', '', T.week), el('div', 'cols', '', bars(T.chart[0], d.week.joins), bars(T.chart[1], d.week.blocked))),
       settings(id, d),
+      access(id, d),
       block(T.recent, d.cases.length ? el('ul', 'servers', '', ...d.cases.map((c) => caseRow(id, c))) : el('p', 'dim', T.noCases(d.historyDays))),
       el('p', 'note', T.more)];
   });
