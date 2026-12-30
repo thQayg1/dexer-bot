@@ -29,7 +29,7 @@
   };
   const get = async (url, body) => {
     const headers = { Authorization: `Bearer ${sessionStorage.token}`, ...(body && { 'Content-Type': 'application/json' }) };
-    const r = await fetch(url, { headers, ...(body && { method: 'POST', body: JSON.stringify(body) }), signal: AbortSignal.timeout(12000) }).catch(() => { throw new Error('offline'); });
+    const r = await fetch(url, { headers, ...(body && { method: 'POST', body: JSON.stringify(body) }), signal: AbortSignal.timeout(body ? 90000 : 12000) }).catch(() => { throw new Error('offline'); });
     if (r.status === 401) { sessionStorage.clear(); throw new Error('expired'); }
     if (body && !r.ok && r.status < 500) throw new Error((await r.json().catch(() => ({}))).error ?? 'fail');
     if (!r.ok) throw new Error({ 404: 'missing', 429: 'busy' }[r.status] ?? 'offline');
@@ -134,15 +134,47 @@
       for (const v of ['off', 'button', 'captcha']) { const o = el('option', '', T.ver[1][v] + (v === 'captcha' && !s.verification.captcha ? ` (${T.locked})` : '')); o.value = v; o.selected = v === s.verification.value; o.disabled = v === 'captcha' && !s.verification.captcha; pick.append(o); }
       pick.onchange = () => { if (pick.value === 'off' && !confirm(T.sureOff(T.ver[0]))) return draw(); pick.disabled = true; save('verification', pick.value); };
       const verL = el('label', 'name', T.ver[0]); verL.htmlFor = 'ver';
-      const opened = box.querySelector('details')?.open;
+      const opened = box.querySelector('details:not(.words)')?.open;
       const filters = el('details', '', '', el('summary', '', `${T.filters}: ${s.filters.filter((f) => f.on).length} / ${s.filters.length}`), el('ul', 'sws', '', ...s.filters.map((f) => toggle(`filters.${f.key}`, [T.flt[f.key] ?? f.key], f.on))));
       filters.open = !!opened;
+      const input = el('input'); input.id = 'word'; input.maxLength = 1500; input.setAttribute('aria-label', T.wordField); input.placeholder = T.wordField; input.dataset.k = 'words.add';
+      const form = el('form', 'copy', '', input, el('button', 'btn alt', T.wordAdd));
+      form.onsubmit = (e) => { e.preventDefault(); if (input.value.trim()) save('words.add', input.value); };
+      const words = el('details', 'words', '', el('summary', '', `${T.words}: ${s.words.length}`), s.words.length ? el('ul', 'tags', '', ...s.words.map((w) => { const x = btn('×', '', () => save('words.remove', w)); x.setAttribute('aria-label', `${T.wordDel}: ${w}`); return el('li', '', w, x); })) : el('p', 'dim', T.wordNone), form);
+      words.open = !!box.querySelector('.words')?.open;
       box.replaceChildren(el('h2', '', T.set), el('p', 'dim', `${off ? `${T.needAdmin} ` : ''}${T.logged}`), el('div', 'cols', '',
         el('ul', 'sws', '', toggle('auto', T.autoL, s.auto.on, { locked: s.auto.locked, off: off && !s.auto.on }), ...s.protection.map((p) => toggle(`protection.${p.key}`, T.prot[p.key] ?? [p.key], p.on, { locked: p.locked, off }))),
-        el('div', '', '', el('ul', 'sws', '', el('li', '', '', verL, pick), toggle('automod', T.amL, s.automod)), filters)));
+        el('div', '', '', el('ul', 'sws', '', el('li', '', '', verL, pick), toggle('automod', T.amL, s.automod)), filters, words, el('ul', 'sws', '', toggle('bots', T.bots, s.bots), toggle('honeypot', T.trap, s.honeypot, { off })))));
     };
     draw();
     return box;
+  };
+  const quick = (id, d) => {
+    const hint = el('p', 'dim'), lock = btn('', 'btn'), copy = btn(T.copyNow, 'btn alt');
+    const draw = () => { lock.textContent = d.locked ? T.lockOff : T.lockOn; lock.className = d.locked ? 'btn' : 'btn danger'; lock.disabled = !d.admin; hint.textContent = T.lockHint[+d.locked]; };
+    lock.onclick = async () => {
+      if (!d.locked && !confirm(T.lockSure)) return;
+      lock.disabled = true; lock.textContent = T.working;
+      const r = await send(`${api}/servers/${id}/lock`, { on: !d.locked });
+      if (r) { d.locked = r.locked; say(T.lockDone[+d.locked]); }
+      draw();
+    };
+    copy.onclick = async () => {
+      copy.disabled = true; copy.textContent = T.working;
+      const r = await send(`${api}/servers/${id}/snapshot`, {});
+      if (r) say(T.copyDone(r));
+      copy.disabled = false; copy.textContent = T.copyNow;
+    };
+    draw();
+    return el('section', 'quick', '', el('h2', '', T.quick), el('div', 'cols', '', el('div', '', '', lock, hint), el('div', '', '', copy, el('p', 'dim', T.copyHint))));
+  };
+  /** Słupki z 7 dni; liczba nad każdym słupkiem, więc wykres czyta się bez najeżdżania. */
+  const bars = (title, days) => {
+    const max = Math.max(1, ...days);
+    return el('figure', 'bars', '', el('figcaption', '', `${title}: ${days.reduce((a, b) => a + b, 0)} ${T.total}`), el('ol', '', '', ...days.map((n, i) => {
+      const bar = el('i'); bar.style.height = `${n ? Math.max(4, Math.round((n / max) * 110)) : 2}px`;
+      return el('li', '', '', el('b', '', String(n)), bar, el('span', '', when(Date.now() - (6 - i) * 864e5, { weekday: 'short' })));
+    })));
   };
   const caseRow = (id, c) => {
     const li = el('li'), name = el('span', 'name', `${T.types[c.type] ?? c.type}${c.who ? `: ${c.who}` : ''}`);
@@ -177,6 +209,8 @@
           [T.snap[0], T.snap[1][d.snapshot.state] + (d.snapshot.at ? `, ${when(d.snapshot.at)}` : ''), { none: 'bad', fresh: 'ok', stale: 'warn' }[d.snapshot.state]],
           ...(d.locks ? [[T.lock, d.locks, 'warn']] : []),
         ]))),
+      quick(id, d),
+      el('section', 'week', '', el('h2', '', T.week), el('div', 'cols', '', bars(T.chart[0], d.week.joins), bars(T.chart[1], d.week.blocked))),
       settings(id, d),
       block(T.recent, d.cases.length ? el('ul', 'servers', '', ...d.cases.map((c) => caseRow(id, c))) : el('p', 'dim', T.noCases(d.historyDays))),
       el('p', 'note', T.more)];
